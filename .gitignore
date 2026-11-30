@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+data/*.csv
+rerun/
+rerun-check/
+.venv/
+~$*

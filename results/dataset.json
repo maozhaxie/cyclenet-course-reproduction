@@ -1,0 +1,69 @@
+{
+  "source": "https://raw.githubusercontent.com/zhouhaoyi/ETDataset/1d16c8f4f943005d613b5bc962e9eeb06058cf07/ETT-small/ETTh1.csv",
+  "sha256": "f18de3ad269cef59bb07b5438d79bb3042d3be49bdeecf01c1cd6d29695ee066",
+  "row_count": 17420,
+  "first_time": "2016-07-01 00:00:00",
+  "last_time": "2018-06-26 19:00:00",
+  "unused_tail_rows": 3020,
+  "channels": [
+    "HUFL",
+    "HULL",
+    "MUFL",
+    "MULL",
+    "LUFL",
+    "LULL",
+    "OT"
+  ],
+  "train_population_mean": [
+    7.937742245659508,
+    2.0210386567335163,
+    5.079770601157927,
+    0.7461858799957015,
+    2.781762386375555,
+    0.7884531235540096,
+    17.1282616982271
+  ],
+  "train_population_std": [
+    5.812749409143771,
+    2.0901046504076,
+    5.518793579036245,
+    1.9263792741329822,
+    1.0235226594952194,
+    0.6302366362251923,
+    9.176491024944335
+  ],
+  "hourly_regular": true,
+  "finite": true,
+  "splits": {
+    "train": {
+      "row_range_zero_based_half_open": [
+        0,
+        8640
+      ],
+      "windows": 8449,
+      "first_row_time": "2016-07-01 00:00:00",
+      "last_row_time": "2017-06-25 23:00:00",
+      "first_target_time": "2016-07-05 00:00:00"
+    },
+    "val": {
+      "row_range_zero_based_half_open": [
+        8640,
+        11520
+      ],
+      "windows": 2785,
+      "first_row_time": "2017-06-26 00:00:00",
+      "last_row_time": "2017-10-23 23:00:00",
+      "first_target_time": "2017-06-26 00:00:00"
+    },
+    "test": {
+      "row_range_zero_based_half_open": [
+        11520,
+        14400
+      ],
+      "windows": 2785,
+      "first_row_time": "2017-10-24 00:00:00",
+      "last_row_time": "2018-02-20 23:00:00",
+      "first_target_time": "2017-10-24 00:00:00"
+    }
+  }
+}
