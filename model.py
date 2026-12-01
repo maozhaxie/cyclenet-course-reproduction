@@ -9,7 +9,7 @@ class LinearForecast(nn.Module):
     def __init__(self, name):
         super().__init__()
         self.head = nn.Linear(LOOKBACK, HORIZON)
-        phases = {"linear": 0, "daily": 24, "weekend": 48, "tue_wed": 48}[name]
+        phases = {"linear": 0, "daily": 24, "weekend": 48, "tue_wed": 48, "weekly": 168}[name]
         self.template = nn.Parameter(torch.zeros(phases, len(CHANNELS))) if phases else None
 
     def forward(self, x, keys):

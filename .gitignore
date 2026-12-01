@@ -1,6 +1,8 @@
 __pycache__/
 *.py[cod]
 data/*.csv
+data/*.gz
+.resume/
 rerun/
 rerun-check/
 .venv/

@@ -106,6 +106,7 @@ def layout(doc):
             "用途": [2.2, 3.6, 2.1, 5.7, 2.7],
             "模型": [6.4, 2.1, 3.9, 3.9] if len(table.columns) == 4 else [7.7, 4.3, 4.3],
             "比较": [5.0, 2.5, 4.4, 4.4],
+            "数据集": [3.0, 3.4, 2.6, 3.7, 3.6],
         }[table.cell(0, 0).text.strip()]
         table.autofit = False
         for column, width in zip(table.columns, columns_cm):
@@ -150,7 +151,7 @@ def main():
     pandoc = shutil.which("pandoc")
     if not pandoc:
         raise SystemExit("Install Pandoc 3.8 or later and add it to PATH.")
-    parts = ["front.md", "theory.md", "experiments.md", "references.md"]
+    parts = ["front.md", "theory.md", "experiments.md", "calendar.md", "references.md"]
     content = "\n\n".join((REPORT / part).read_text(encoding="utf-8").strip() for part in parts)
     with tempfile.TemporaryDirectory() as tmp:
         source = Path(tmp) / "report.md"

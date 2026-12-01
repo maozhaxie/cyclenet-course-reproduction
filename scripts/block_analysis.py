@@ -21,7 +21,11 @@ DEFAULT_RESULTS = Path(__file__).resolve().parents[1] / "results"
 
 def paired_differences(path):
     records = pd.read_csv(path, parse_dates=["origin"])
-    models = {model for pair in PAIRS for model in pair}
+    return differences_from_records(records, PAIRS)
+
+
+def differences_from_records(records, pairs):
+    models = {model for pair in pairs for model in pair}
     rows = records.loc[records["model"].isin(models)].copy()
     if not np.isfinite(rows["mse"]).all():
         raise ValueError("Non-finite MSE in the requested comparisons")
@@ -35,7 +39,7 @@ def paired_differences(path):
         raise ValueError("Origins must form one uninterrupted hourly series")
 
     differences = []
-    for left, right in PAIRS:
+    for left, right in pairs:
         by_seed = scores[left].loc[:, list(SEEDS)] - scores[right].loc[:, list(SEEDS)]
         differences.append(by_seed.mean(axis=1).to_numpy())
     return np.column_stack(differences)

@@ -1,0 +1,53 @@
+{
+  "source_files": {
+    "lstnet_gzip": {
+      "url": "https://raw.githubusercontent.com/laiguokun/multivariate-time-series-data/7f402f185cc2435b5e66aed13a3b560ed142e023/electricity/electricity.txt.gz",
+      "sha256": "3c4c069588198c1fcc95cace7bb69c99922129edfd673b7286661dad20badefa"
+    },
+    "monash_zip": {
+      "url": "https://zenodo.org/records/4656140/files/electricity_hourly_dataset.zip",
+      "sha256": "eff447075dde68dca0105ab7e2851c5637967ae3bb21556fd8b931f196d5968c"
+    },
+    "thuml_csv": {
+      "url": "https://huggingface.co/datasets/thuml/Time-Series-Library/resolve/2b66e59ee19dac8f6f19fb5d4997f289fdfea357/electricity/electricity.csv",
+      "sha256": "7e45845d54c5219bad0ae6bc1b5316cf8ff9cead5d33fa998a5a51c2e4a497ad"
+    }
+  },
+  "rows": 26304,
+  "channels": 321,
+  "scalar_values_checked_per_pair": 8443584,
+  "lstnet_equals_monash_in_order": true,
+  "lstnet_equals_thuml_in_order": true,
+  "thuml_hourly_contiguous": true,
+  "thuml_first_label": "2016-07-01 02:00:00",
+  "thuml_last_label": "2019-07-02 01:00:00",
+  "monash_first_label_all_channels": "2012-01-01 00-00-01",
+  "restored_hour_bin_first": "2012-01-01 00:00:00",
+  "restored_hour_bin_last": "2014-12-31 23:00:00",
+  "restored_first_weekday_monday_zero": 6,
+  "benchmark_first_weekday_monday_zero": 4,
+  "restoration": "Floor the shared Monash anchor to the hour, then add one hour per row.",
+  "quarter_hour_crosscheck": {
+    "quarter_hour_source": "https://archive.ics.uci.edu/dataset/321/electricityloaddiagrams20112014",
+    "mirror_for_sample": "https://huggingface.co/spaces/affine/Time_Series_Model/blob/348f6fc414995c08f0eacbde92e87324ec5de9bc/data/LD2011_2014.txt",
+    "first_quarter_hour": "2012-01-01 00:00:00",
+    "last_quarter_hour": "2012-01-04 23:45:00",
+    "quarter_hour_rows": 384,
+    "hour_bins": 96,
+    "columns": [
+      "MT_001",
+      "MT_002",
+      "MT_003",
+      "MT_004",
+      "MT_005",
+      "MT_006",
+      "MT_007",
+      "MT_008",
+      "MT_009",
+      "MT_010",
+      "MT_011"
+    ],
+    "matched_hourly_values": 1056,
+    "aggregation_checked_on_sample": "Ceil each reading, sum within each left-closed clock hour."
+  }
+}
