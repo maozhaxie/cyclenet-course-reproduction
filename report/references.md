@@ -1,29 +1,54 @@
-# 参考文献
+## 参考文献
 
-[1] Lin S, Lin W, Hu X, Wu W, Mo R, Zhong H. CycleNet: Enhancing Time Series Forecasting through Modeling Periodic Patterns. *Advances in Neural Information Processing Systems*, 37, 2024. DOI 10.52202/079017-3373. [会议论文全文](https://proceedings.neurips.cc/paper_files/paper/2024/file/bfe7998398779dde03cad7a73b1f81b6-Paper-Conference.pdf)
+[1] Lin S, Lin W, Hu X, Wu W, Mo R, Zhong H. [CycleNet: Enhancing Time Series Forecasting through Modeling Periodic Patterns](https://proceedings.neurips.cc/paper_files/paper/2024/file/bfe7998398779dde03cad7a73b1f81b6-Paper-Conference.pdf). NeurIPS, 2024, 37.
 
-[2] ACAT-SCUT. CycleNet 官方实现，固定版本 d807e51。[模型](https://github.com/ACAT-SCUT/CycleNet/blob/d807e51fc2dcd143885ee639d97965a7ab0926f4/models/CycleNet.py)、[数据加载器](https://github.com/ACAT-SCUT/CycleNet/blob/d807e51fc2dcd143885ee639d97965a7ab0926f4/data_provider/data_loader.py)、[ETTh1 实验脚本](https://github.com/ACAT-SCUT/CycleNet/blob/d807e51fc2dcd143885ee639d97965a7ab0926f4/scripts/CycleNet/Linear-Input-96/etth1.sh)、[Electricity 实验脚本](https://github.com/ACAT-SCUT/CycleNet/blob/d807e51fc2dcd143885ee639d97965a7ab0926f4/scripts/CycleNet/Linear-Input-96/electricity.sh)
+[2] ACAT-SCUT. [CycleNet 官方实现](https://github.com/ACAT-SCUT/CycleNet/tree/d807e51fc2dcd143885ee639d97965a7ab0926f4). GitHub, d807e51. [模型](https://github.com/ACAT-SCUT/CycleNet/blob/d807e51fc2dcd143885ee639d97965a7ab0926f4/models/CycleNet.py)、[数据加载器](https://github.com/ACAT-SCUT/CycleNet/blob/d807e51fc2dcd143885ee639d97965a7ab0926f4/data_provider/data_loader.py)、[ETTh1](https://github.com/ACAT-SCUT/CycleNet/blob/d807e51fc2dcd143885ee639d97965a7ab0926f4/scripts/CycleNet/Linear-Input-96/etth1.sh) 与 [Electricity](https://github.com/ACAT-SCUT/CycleNet/blob/d807e51fc2dcd143885ee639d97965a7ab0926f4/scripts/CycleNet/Linear-Input-96/electricity.sh) 实验脚本.
 
-[3] 中国计算机学会。中国计算机学会推荐国际学术会议目录：人工智能，A 类，NeurIPS。[目录](https://www.ccf.org.cn/Academic_Evaluation/AI/)
+[3] 中国计算机学会. [中国计算机学会推荐国际学术会议和期刊目录·人工智能](https://www.ccf.org.cn/Academic_Evaluation/AI/).
 
-[4] Zeng A, Chen M, Zhang L, Xu Q. Are Transformers Effective for Time Series Forecasting? *Proceedings of the AAAI Conference on Artificial Intelligence*, 37(9), 2023, 11121–11128. DOI 10.1609/aaai.v37i9.26317. [作者全文](https://arxiv.org/html/2205.13504v3)
+[4] Zeng A, Chen M, Zhang L, Xu Q. [Are Transformers Effective for Time Series Forecasting?](https://doi.org/10.1609/aaai.v37i9.26317) AAAI, 2023, 37(9), 11121–11128.
 
-[5] Lin S, Lin W, Wu W, Chen H, Yang J. SparseTSF: Modeling Long-term Time Series Forecasting with 1k Parameters. *Proceedings of the 41st International Conference on Machine Learning*, PMLR 235, 2024, 30211–30226. [会议论文](https://proceedings.mlr.press/v235/lin24n.html)
+[5] Lin S, Lin W, Wu W, Chen H, Yang J. [SparseTSF: Modeling Long-term Time Series Forecasting with 1k Parameters](https://proceedings.mlr.press/v235/lin24n.html). ICML, 2024, 235, 30211–30226.
 
-[6] Nie Y, Nguyen N H, Sinthong P, Kalagnanam J. A Time Series is Worth 64 Words: Long-term Forecasting with Transformers. *International Conference on Learning Representations*, 2023. [作者全文](https://arxiv.org/html/2211.14730v2)
+[6] Nie Y, Nguyen N H, Sinthong P, Kalagnanam J. [A Time Series is Worth 64 Words: Long-term Forecasting with Transformers](https://arxiv.org/html/2211.14730v2). ICLR, 2023.
 
-[7] Liu Y, Hu T, Zhang H, Wu H, Wang S, Ma L, Long M. iTransformer: Inverted Transformers Are Effective for Time Series Forecasting. *International Conference on Learning Representations*, 2024. [作者全文](https://arxiv.org/html/2310.06625v4)
+[7] Liu Y, Hu T, Zhang H, et al. [iTransformer: Inverted Transformers Are Effective for Time Series Forecasting](https://arxiv.org/html/2310.06625v4). ICLR, 2024.
 
-[8] Kim T, Kim J, Tae Y, Park C, Choi J H, Choo J. Reversible Instance Normalization for Accurate Time-Series Forecasting against Distribution Shift. *International Conference on Learning Representations*, 2022. [会议论文](https://openreview.net/pdf?id=cGDAkQo1C0p)
+[8] Kim T, Kim J, Tae Y, et al. [Reversible Instance Normalization for Accurate Time-Series Forecasting against Distribution Shift](https://openreview.net/pdf?id=cGDAkQo1C0p). ICLR, 2022.
 
-[9] Zhou H 等。Electricity Transformer Dataset（ETDataset），ETT-small 中的 ETTh1 小时观测与变量说明。数据文件版本为 1d16c8f。[数据说明](https://github.com/zhouhaoyi/ETDataset/tree/1d16c8f4f943005d613b5bc962e9eeb06058cf07)；[数据文件](https://github.com/zhouhaoyi/ETDataset/blob/1d16c8f4f943005d613b5bc962e9eeb06058cf07/ETT-small/ETTh1.csv)
+[9] Zhou H, et al. [Electricity Transformer Dataset, ETTh1](https://github.com/zhouhaoyi/ETDataset/tree/1d16c8f4f943005d613b5bc962e9eeb06058cf07). ETDataset, 1d16c8f.
 
-[10] Lin S, Lin W, Hu X, Wu W, Mo R, Zhong H. CycleNet: Enhancing Time Series Forecasting through Modeling Periodic Patterns. arXiv:2409.18479v2, 2024。此为文献[1]的预印本版本。[版本记录](https://arxiv.org/abs/2409.18479v2)
+[10] Lin S, Lin W, Hu X, et al. [CycleNet: Enhancing Time Series Forecasting through Modeling Periodic Patterns](https://arxiv.org/abs/2409.18479v2). arXiv:2409.18479v2, 2024.
 
-[11] Trindade A. ElectricityLoadDiagrams20112014. UCI Machine Learning Repository, 2015. DOI 10.24432/C58C86. [数据说明与授权](https://archive.ics.uci.edu/dataset/321/electricityloaddiagrams20112014)、[15 分钟原格式文本的固定镜像](https://huggingface.co/spaces/affine/Time_Series_Model/blob/348f6fc414995c08f0eacbde92e87324ec5de9bc/data/LD2011_2014.txt)
+[11] Trindade A. [ElectricityLoadDiagrams20112014](https://archive.ics.uci.edu/dataset/321/electricityloaddiagrams20112014). UCI, 2015. DOI 10.24432/C58C86. [原始格式抽查文本](https://huggingface.co/spaces/affine/Time_Series_Model/blob/348f6fc414995c08f0eacbde92e87324ec5de9bc/data/LD2011_2014.txt).
 
-[12] Lai G, Chang W, Yang Y, Liu H. Modeling Long- and Short-Term Temporal Patterns with Deep Neural Networks. SIGIR, 2018. 本文使用作者发布的小时级 Electricity 数值矩阵。[固定版本数据与处理说明](https://github.com/laiguokun/multivariate-time-series-data/tree/7f402f185cc2435b5e66aed13a3b560ed142e023)
+[12] Lai G, Chang W, Yang Y, Liu H. Modeling Long- and Short-Term Temporal Patterns with Deep Neural Networks. SIGIR, 2018. [小时级数据](https://github.com/laiguokun/multivariate-time-series-data/tree/7f402f185cc2435b5e66aed13a3b560ed142e023).
 
-[13] Godahewa R, Bergmeir C, Webb G, Hyndman R, Montero-Manso P. Electricity Hourly Dataset, Version 3. Zenodo. DOI 10.5281/zenodo.4656140. [带起始日期的小时级档案](https://zenodo.org/records/4656140)
+[13] Godahewa R, Bergmeir C, Webb G, et al. [Electricity Hourly Dataset](https://zenodo.org/records/4656140). Zenodo, Version 3. DOI 10.5281/zenodo.4656140.
 
-[14] THUML. Time-Series-Library 数据集，Electricity 小时级 CSV，固定提交 2b66e59。文件的 date 列与 321 列观测用于核对不同发布版本的时间标记与数值顺序。[固定版本文件及校验值](https://huggingface.co/datasets/thuml/Time-Series-Library/blob/2b66e59ee19dac8f6f19fb5d4997f289fdfea357/electricity/electricity.csv)
+[14] THUML. [Time-Series-Library, Electricity 小时级数据表](https://huggingface.co/datasets/thuml/Time-Series-Library/blob/2b66e59ee19dac8f6f19fb5d4997f289fdfea357/electricity/electricity.csv). Hugging Face, 2b66e59.
+
+## 电子附件与代码获取
+
+电子版分为三个目录。01_研究报告内含可编辑稿和打印稿。02_完整代码内含全部 Python 源码、运行环境、两份基准数据和训练结果。进入该目录，按 README.md 安装依赖后运行 python verify_all.py，即可重新加载 24 份权重，复核两项基线与配对误差区间。
+
+表 8　电子附件中的关键文件
+
+| 所在目录 | 文件或入口 | 用途 |
+|:---|:---|:---|
+| 02_完整代码 | run_experiment.py | ETTh1 复现、消融与分组 |
+| 02_完整代码 | etth1_weekly.py | ETTh1 完整周模型 |
+| 02_完整代码 | experiments/electricity/forecast.py | 客户负荷的三种模板 |
+| 03_报告附件 | 项目工作流.md | 从论文核对到打包验收 |
+| 03_报告附件 | Agent关键指令对话.md | 原始任务指令及执行摘录 |
+| 03_报告附件 | 我的专属Skill/SKILL.md | 独立核验时序预测结论 |
+
+## 实验结果的核对方法
+
+从 02_完整代码进入 results 目录。表 3 的均值与种子间标准差见 summary.csv，表 4 的日类型误差见 by_day.csv，表 5 的配对区间见 block_intervals.csv。表 6 对应 template_comparison/summary.csv，表 7 对应 electricity/by_day.csv。两组按客户或通道分解的误差均记录在各自的 by_channel.csv 中。
+
+若只核对统计量，运行 python verify_all.py --tables-only 即可从已保存的误差重新生成区间。核查双模板的收益时，先看两种数据上分母的正负，再按式（13）和式（14）分别计算误差降幅比和周末贡献比例。两者使用不同的分母。
+
+四幅图都由上述实验记录生成。绘图程序位于 scripts 目录，重建报告时会在临时目录生成图像并嵌入 Word。原始数据、处理细节及授权见 data/README.md。在线版本通过下列仓库获取，首次运行时按固定版本下载数据。
+
+代码仓库　[https://github.com/maozhaxie/cyclenet-course-reproduction](https://github.com/maozhaxie/cyclenet-course-reproduction)

@@ -2,9 +2,6 @@
 import argparse
 from pathlib import Path
 
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
@@ -58,24 +55,24 @@ def compare_dataset(name, folders):
 
 
 def plot_runs(experiments, dest):
-    fig, axes = plt.subplots(1, 2, figsize=(7.6, 3.05))
+    from figure_style import configure, save
+    from matplotlib import pyplot as plt
+
+    cn = configure()
+    labels = ("共享日模板\n24 槽", "周末分组\n48 槽", "完整周模板\n168 槽") if cn else LABELS
+    fig, axes = plt.subplots(1, 2, figsize=(7.2, 3.15))
     positions = np.arange(len(MODELS))
     for ax, (dataset, runs) in zip(axes, experiments):
         wide = runs.pivot(index="seed", columns="model", values="mse").loc[:, list(MODELS)]
         for _, row in wide.iterrows():
-            ax.plot(positions, row, marker="o", lw=.9, ms=3, color="#9AAAB5", alpha=.8)
-        ax.plot(positions, wide.mean(), marker="o", lw=2.0, ms=4.4, color="#00696E", label="3-seed mean")
-        ax.set(title=dataset, xticks=positions, xticklabels=LABELS, ylabel="Test MSE")
-        ax.tick_params(labelsize=8)
-        ax.set_xlim(-.25, 2.25)
-        ax.grid(axis="y", lw=.6, color="#DCE3E3")
-        ax.spines["top"].set_visible(False)
-        ax.spines["right"].set_visible(False)
+            ax.plot(positions, row, marker=".", lw=.9, ms=3, color=".62", ls="--")
+        ax.plot(positions, wide.mean(), marker="o", mfc="white", lw=1.3, ms=5, color="black")
+        ax.set(title=dataset, xticks=positions, xticklabels=labels,
+               ylabel="测试 MSE" if cn else "Test MSE", xlim=(-.27, 2.27))
+        ax.tick_params(labelsize=9)
+        ax.grid(axis="y", lw=.6, color=".87")
         ax.ticklabel_format(axis="y", style="plain", useOffset=False)
-    fig.tight_layout(w_pad=2)
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(dest, dpi=230, bbox_inches="tight", pad_inches=.08)
-    plt.close(fig)
+    save(fig, dest)
 
 
 def main():
@@ -85,6 +82,7 @@ def main():
     parser.add_argument("--electricity", type=Path, default=ROOT / "results/electricity")
     parser.add_argument("--out", type=Path, default=ROOT / "results/template_comparison")
     parser.add_argument("--figure", type=Path, default=ROOT / "figures/template-comparison.png")
+    parser.add_argument("--no-figure", action="store_true", help="Only compute numerical tables.")
     args = parser.parse_args()
     summaries, intervals, experiments = [], [], []
     for name, folders in (("ETTh1", [args.etth1, args.etth1_weekly]),
@@ -96,7 +94,8 @@ def main():
     args.out.mkdir(parents=True, exist_ok=True)
     pd.DataFrame(summaries).to_csv(args.out / "summary.csv", index=False)
     pd.DataFrame(intervals).to_csv(args.out / "block_intervals.csv", index=False)
-    plot_runs(experiments, args.figure)
+    if not args.no_figure:
+        plot_runs(experiments, args.figure)
 
 
 if __name__ == "__main__":

@@ -1,10 +1,14 @@
-# CycleNet 的周期残差预测与日历分组实验
+# CycleNet 的复现与电力负荷周期模板比较
 
 本项目复现 NeurIPS 2024 论文 *CycleNet: Enhancing Time Series Forecasting through Modeling Periodic Patterns* 的线性模型，并检验一个具体问题：预测未来四天时，需要为每周七天分别学习用电规律吗？实验在 ETTh1 的 7 个变压器观测通道和 Electricity 的 321 个客户上，使用过去 96 小时预测未来 96 小时，比较共享日模板、工作日／周末双模板和完整周模板。每种可训练方法均使用三个种子。
 
 在 ETTh1 上，共享日模板的平均测试 MSE 最低（**0.38085**），加入完整周模板后升至 0.39996。在 Electricity 上，完整周模板的平均 MSE 最低（**0.14139**）；工作日／周末双模板为 0.15145，相对日模板取得了完整周模板 **80.27%** 的 MSE 降幅。该比例对应本实验固定的训练预算、数据切分与 96 小时预测任务。[跨数据集实测结果](results/template_comparison/summary.csv)
 
 **阅读和提交**　[中文报告 PDF（打印版）](report/CycleNet-研究报告.pdf) · [Word（公式可编辑）](report/CycleNet-研究报告.docx) · [三种模板的跨数据集结果](results/template_comparison/summary.csv) · [ETTh1 原实验与消融](results/summary.csv) · [Electricity 逐种子明细](results/electricity/metrics.csv) · [公开仓库](https://github.com/maozhaxie/cyclenet-course-reproduction)
+
+**代码入口**　[一键核验](verify_all.py) · [ETTh1 训练](run_experiment.py) · [ETTh1 完整周模板](etth1_weekly.py) · [Electricity 训练](experiments/electricity/forecast.py)
+
+**研究过程**　[从论文到提交的项目工作流](workflow/项目工作流.md) · [个人技能：核验时序预测结论](skills/forecast-claim-audit/SKILL.md)。前者包含研究卡、对照设计、执行顺序和排错方法，后者可以单独检查“误差下降了多少”之类的具体说法。课程包另附与报告直接相关的 Agent 指令对话。
 
 ## 1　获取代码并配置环境
 
@@ -30,13 +34,25 @@ python -m pip check
 
 如需同时锁定 Windows 上的间接依赖，安装 CPU 版 PyTorch 后执行 `python -m pip install -r requirements.txt -c environment/windows-cpu-constraints.txt`。该[版本清单](environment/windows-cpu-constraints.txt)由完成重训与作图的全新环境导出。
 
+### 先复核全部结果
+
+安装完成后，执行一条命令即可重评分两数据集上的 24 份模型权重、两项确定性基线，并重算配对区间。
+
+```bash
+python verify_all.py
+```
+
+首次运行会校验并按需获取两个固定版本的数据文件。通过后应显示 `Passed: 24 checkpoints, 2 deterministic baselines and 88,260 origin errors.`。可选的 `python verify_all.py --tables-only` 只需 NumPy 和 pandas，用保存的误差核对统计表，不加载权重。两种模式都在临时目录写入复核结果。
+
+**阅读结果**　报告表 3 至表 5 对应 `results/` 下的主实验、分组和区间。表 6 见 `results/template_comparison/summary.csv`，表 7 见 `results/electricity/by_day.csv`。按式（14）重新加权时，ETTh1 的周末占总体误差增量的 74.82%，Electricity 的周末占总体误差降幅的 59.79%。两组变化方向不同。
+
 ## 2　从发布权重复算 ETTh1 原实验
 
 ```bash
 python verify_results.py --output rerun-check/origin_mse.csv
 ```
 
-首次运行会下载 ETTh1 原始 CSV 并保存在 `data/ETTh1.csv`。脚本用 SHA-256 核对原始文件字节，随后检查列顺序、逐小时的时间连续性，以及所有观测值是否有限。使用课程离线提交包时，可将包内的原始 CSV 放入该位置，或者通过 `--data 路径/ETTh1.csv` 指定本地副本。如果校验值不同，请从固定版本重新保存原始文件，电子表格软件另存可能改变字节。公共仓库通过下载脚本取得原始数据。[固定版本原始数据](https://raw.githubusercontent.com/zhouhaoyi/ETDataset/1d16c8f4f943005d613b5bc962e9eeb06058cf07/ETT-small/ETTh1.csv)
+首次运行会下载 ETTh1 原始 CSV 并保存在 `data/ETTh1.csv`。脚本用 SHA-256 核对原始文件字节，随后检查列顺序、逐小时的时间连续性，以及所有观测值是否有限。课程包已将原始 CSV 放入该位置。也可通过 `--data 路径/ETTh1.csv` 指定本地副本。如果校验值不同，请从固定版本重新保存原始文件，电子表格软件另存可能改变字节。公共仓库通过下载脚本取得原始数据。[固定版本原始数据](https://raw.githubusercontent.com/zhouhaoyi/ETDataset/1d16c8f4f943005d613b5bc962e9eeb06058cf07/ETT-small/ETTh1.csv)
 
 ```text
 ETTh1.csv SHA-256
@@ -96,7 +112,7 @@ ETTh1 含 17,420 条连续小时观测，始于 2016-07-01 00:00，终于 2018-0
 
 ## 6　新增实验：Electricity 和 ETTh1 的三种周内模板
 
-保持 96 小时输入和 96 小时输出不变，分别比较每个客户或通道的 24 槽日模板、48 槽工作日／周末模板和 168 槽完整周模板。ETTh1 新补跑 3 份完整周模型，另两种直接复用原有同协议的权重。Electricity 三种模型均以种子 2024、2025、2026 独立训练。结果见[两数据集汇总](results/template_comparison/summary.csv)、[配对时间块区间](results/template_comparison/block_intervals.csv)及[三种子比较图](figures/template-comparison.png)。
+保持 96 小时输入和 96 小时输出不变，分别比较每个客户或通道的 24 槽日模板、48 槽工作日／周末模板和 168 槽完整周模板。ETTh1 新补跑 3 份完整周模型，另两种直接复用原有同协议的权重。Electricity 三种模型均以种子 2024、2025、2026 独立训练。结果见[两数据集汇总](results/template_comparison/summary.csv)、[配对时间块区间](results/template_comparison/block_intervals.csv)及[报告图 4](report/CycleNet-研究报告.pdf)。
 
 | 数据集 | 模板 | 总参数量 | 测试 MSE | 测试 MAE |
 |---|---|---:|---:|---:|
@@ -138,24 +154,25 @@ python scripts/compare_templates.py --etth1-weekly rerun/etth1_weekly --electric
 
 在前述 CPU 上，Electricity 九组训练各自的计时合计约 **25.6 分钟**，包含每轮的验证。部分运行并行，合计时间不能当作整套流程的挂钟耗时；下载和准备数据、最终全量测试及独立重评分还需另外计时。
 
-## 7　图表和报告
+## 7　按需重画图表和重建报告
 
-仓库中的 PDF、Word 和 PNG 可以直接查看。重画时另存到 `rerun/figures`，需要安装绘图依赖。
+报告内的四幅黑白图按中文论文格式绘制。图 1 和图 2 为提前量和油温，图 3 为各通道误差变化，图 4 为两个数据集的模板比较。单独导出图片时执行下列命令，可将 `--results results` 换为包含完整重训记录的目录。
 
 ```bash
 python -m pip install matplotlib==3.10.8
-python scripts/make_figures.py --results rerun --out rerun/figures
+python scripts/make_figures.py --results results --out rerun/figures
+python scripts/compare_templates.py --out rerun/comparison --figure rerun/figures/template-comparison.png
 ```
 
-上述命令生成 ETTh1 的三幅图：[各预测步长的误差](figures/lead-error.png)、[按通道的误差变化](figures/channel-change.png)和[首个测试起点的油温预测](figures/ot-example.png)。油温示例取种子 2024、预测起点 2017-10-24 00:00，曲线使用原始尺度。第四幅[跨数据集模板比较图](figures/template-comparison.png)由第 6 节的 `compare_templates.py` 命令生成。
-
-要从 Markdown 和 LaTeX 公式重建 Word，请安装 Pandoc 3.8 或更新版本并加入 PATH，再运行以下命令。构建器读取 `report/` 下五个 Markdown 源文件和 `figures/` 中的已发布图片，将输出写入 `report/CycleNet-研究报告.docx`。若要改用自己的图片，可在另一份仓库副本中将重画的四个 PNG 放入 `figures/`，同步更新报告结果后重新构建。发布版 PDF 由 Windows 上的 Microsoft Word 原生导出。重新导出时，中文宋体、黑体及相应西文字体会影响分页。
+如需重建可编辑报告，请安装 Pandoc 3.8 或更新版并加入 PATH。代码使用已交付的 Word 作为封面和格式参照，读取 `report/` 下五份 Markdown 与 LaTeX 稿源，按 `results/` 中的实验记录在临时目录重画图片并嵌入正文。运行后打开 `rerun/CycleNet-研究报告.docx`。报告正文的数值来自本次实验，若更换结果，应同步修订稿源和分析。
 
 ```bash
 pandoc --version
-python -m pip install python-docx==1.2.0
+python -m pip install python-docx==1.2.0 matplotlib==3.10.8
 python scripts/build_report.py
 ```
+
+脚本默认读取仓库的 `report/CycleNet-研究报告.docx`，课程包中自动查找相邻的 `01_研究报告`。也可用 `--template` 指定同版式的报告副本，用 `--out` 改变输出路径。发布版用 Windows 上的 Microsoft Word 导出 PDF，正文使用宋体、黑体和 Times New Roman。若绘图环境缺少可用的中文字体，脚本自动采用英文坐标与图例。重建中文图可安装宋体或 Noto Serif CJK SC。
 
 ## 8　文件索引
 
@@ -173,8 +190,8 @@ python scripts/build_report.py
 | [etth1_weekly.py](etth1_weekly.py) · [ETTh1 完整周模板结果](results/etth1_weekly/) | 沿用原实验训练循环，补跑完整周模板并核对三份权重 |
 | [Electricity 训练](experiments/electricity/forecast.py) · [独立核验](experiments/electricity/verify.py) · [权重和结果](results/electricity/) | 三种模板、九次运行，逐客户／提前量／目标日型和预测起点数据 |
 | [跨数据集分析](scripts/compare_templates.py) · [汇总和配对区间](results/template_comparison/) | 两个数据集的三种模板，并列给出 96／168 小时时间块区间 |
-| [scripts](scripts) · [figures](figures) · [report](report) | 结果统计、制图与 Word 构建脚本；四幅图；正文源稿及电子报告 |
-| [workflow](workflow) | 课程工作流与项目专用资料 |
+| [scripts](scripts) · [report](report) | 结果统计、制图与 Word 构建脚本、五份正文稿源及可打印报告 |
+| [项目工作流](workflow/项目工作流.md) · [独立技能](skills/forecast-claim-audit/SKILL.md) | 跨论文的复现步骤与逐条实验结论核验方法 |
 | [上游代码与许可](licenses/README.md) · [数据与许可](data/README.md) | 作者代码归属及 Apache 2.0 许可，ETTh1 和 Electricity 的来源、许可与日历依据 |
 
 CycleNet 的残差周期预测方法与线性架构归原作者。课程工作包括按公开实现重写实验入口、运行部分基准、设计日历分组和等容量对照、保存权重和逐起点误差并分析适用边界。论文作者为 Shengsheng Lin、Weiwei Lin、Xinyi Hu、Wentai Wu、Ruichao Mo、Haocheng Zhong。ETTh1 数据来自 Zhou 等发布的 ETDataset，在引用 ETTh1 时亦应引用其 Informer 论文。[作者代码固定版本](https://github.com/ACAT-SCUT/CycleNet/tree/d807e51fc2dcd143885ee639d97965a7ab0926f4) · [Informer 正式论文](https://doi.org/10.1609/aaai.v35i12.17325)

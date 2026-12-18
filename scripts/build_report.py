@@ -1,168 +1,238 @@
-"""Build the editable Chinese report. Run after generating its figures."""
+"""Build a fresh, editable course report using the published Word file for its layout."""
+import argparse
+from copy import deepcopy
+from io import BytesIO
 from pathlib import Path
+import re
 import shutil
 import subprocess
+import sys
 import tempfile
 
 from docx import Document
-from docx.enum.style import WD_STYLE_TYPE
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
-from docx.shared import Cm, Pt, RGBColor
+from docx.opc.constants import RELATIONSHIP_TYPE as RT
+from docx.shared import Cm, Pt
 
 
 ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / "report"
-BODY_FONT = "宋体"
-HEAD_FONT = "黑体"
+PARTS = ["front.md", "theory.md", "experiments.md", "calendar.md", "references.md"]
+TABLE_WIDTHS = {
+    "比较目的": [3.65, 3.9, 3.85, 5.1],
+    "分段": [3.05, 1.95, 4.55, 4.75, 2.2],
+    "参数量": [5.0, 2.25, 4.55, 4.7],
+    "周一至周五": [6.5, 5.0, 5.0],
+    "模型差值": [4.55, 2.35, 4.8, 4.8],
+    "槽数": [2.9, 1.6, 2.5, 4.75, 4.75],
+    "工作日 MSE": [3.85, 3.6, 3.55, 5.5],
+    "所在目录": [3.55, 6.85, 6.1],
+}
 
 
-def font(style, family, size, bold=False, color="202020"):
-    style.font.name = "Times New Roman"
-    style.font.size = Pt(size)
-    style.font.bold = bold
-    style.font.color.rgb = RGBColor.from_string(color)
-    fonts = style.element.get_or_add_rPr().rFonts
-    fonts.set(qn("w:eastAsia"), family)
-    for name in ("eastAsiaTheme", "asciiTheme", "hAnsiTheme"):
-        fonts.attrib.pop(qn("w:" + name), None)
+def prepare_layout(path, title):
+    doc = Document(path)
+    body = doc._element.body
+    cover_title = doc.paragraphs[1]
+    if cover_title.style.name != "Title" or len(doc.tables[0].rows) != 4:
+        raise ValueError("Expected the course report cover and its four information fields.")
+    cover_title.runs[0].text = title
+    for run in cover_title.runs[1:]:
+        run.text = ""
+    cover_image = doc.paragraphs[0]._p.xpath(".//a:blip/@r:embed")[0]
+    table_style = deepcopy(doc.tables[1]._tbl.tblPr)
+    for node in list(body)[4:]:
+        if node.tag != qn("w:sectPr"):
+            body.remove(node)
+    for rid, rel in list(doc.part.rels.items()):
+        if rel.reltype in (RT.IMAGE, RT.HYPERLINK, RT.CUSTOM_XML) and rid != cover_image:
+            doc.part.drop_rel(rid)
+    package = doc.part.package
+    for rid, rel in list(package.rels.items()):
+        if rel.reltype.endswith(("/thumbnail", "/custom-properties", "/extended-properties")):
+            del package.rels[rid]
+    props = doc.core_properties
+    props.title = title
+    props.author = props.last_modified_by = props.comments = ""
+    props.keywords = "CycleNet, ETTh1, Electricity"
+    props.subject = "机器学习课程研究报告"
+    props.category = props.identifier = ""
+    return doc, table_style
 
 
-def header_band(cell):
-    props = cell._tc.get_or_add_tcPr()
-    shade = OxmlElement("w:shd")
-    shade.set(qn("w:fill"), "E9EEF1")
-    props.append(shade)
+def run_style(element, heading=False, bold=False):
+    props = element.find(qn("w:rPr"))
+    if props is not None:
+        element.remove(props)
+    props = OxmlElement("w:rPr")
+    element.insert(0, props)
+    fonts = OxmlElement("w:rFonts")
+    fonts.set(qn("w:eastAsia"), "黑体" if heading else "宋体")
+    for key in ("ascii", "hAnsi", "cs"):
+        fonts.set(qn("w:" + key), "Times New Roman")
+    props.append(fonts)
+    if bold:
+        props.append(OxmlElement("w:b"))
+    for key, value in (("color", "000000"), ("sz", "32" if heading else "24")):
+        child = OxmlElement("w:" + key)
+        child.set(qn("w:val"), value)
+        props.append(child)
 
 
-def layout(doc):
-    sec = doc.sections[0]
-    sec.page_width, sec.page_height = Cm(21), Cm(29.7)
-    sec.left_margin, sec.right_margin = Cm(2.45), Cm(2.25)
-    sec.top_margin, sec.bottom_margin = Cm(2.2), Cm(2.05)
-    sec.footer_distance = Cm(0.9)
-    normal = doc.styles["Normal"]
-    font(normal, BODY_FONT, 11)
-    for sty in list(doc.styles):
-        if sty.type != WD_STYLE_TYPE.PARAGRAPH:
-            continue
-        name = sty.name
-        if name in ("Normal", "Body Text", "First Paragraph", "Compact"):
-            font(sty, BODY_FONT, 11)
-            pf = sty.paragraph_format
-            pf.line_spacing, pf.space_after = 1.24, Pt(4)
-            pf.widow_control = True
-            pf.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
-        elif name.startswith("Heading "):
-            level = int(name.split()[-1])
-            font(sty, HEAD_FONT, 16 if level == 1 else 12, True)
-            pf = sty.paragraph_format
-            pf.space_before, pf.space_after = Pt(13 if level == 1 else 8), Pt(4)
-            pf.keep_with_next = True
-        elif name in ("Caption", "Image Caption", "Table Caption"):
-            font(sty, BODY_FONT, 9, color="374957")
-            sty.paragraph_format.space_after = Pt(4)
-    references = False
-    for p in doc.paragraphs:
-        pf = p.paragraph_format
-        if p.text == "参考文献":
-            references = True
-        elif references:
-            pf.line_spacing, pf.space_after = 1.05, Pt(3)
-            pf.keep_together = True
-            for r in p.runs:
-                r.font.size = Pt(9.5)
-        elif p.text.startswith("CycleNet 的周期残差预测"):
-            p.style = doc.styles["Title"]
-            font(p.style, HEAD_FONT, 23, True, "161F24")
-            pf.space_before, pf.space_after = Pt(1), Pt(6)
-            pf.keep_with_next = True
-            for target in (p.style.element, p._p):
-                for border in target.xpath(".//w:pBdr"):
-                    border.getparent().remove(border)
-        elif p.text.startswith("机器学习课程研究报告"):
-            pf.space_after = Pt(12)
-            pf.keep_with_next = True
-            for r in p.runs:
-                r.font.size = Pt(10)
-                r.font.color.rgb = RGBColor.from_string("42576A")
-        elif p._p.xpath(".//m:oMathPara") or (p._p.xpath(".//m:oMath") and not p.text.strip()):
-            pf.alignment = WD_ALIGN_PARAGRAPH.CENTER
-            pf.line_spacing, pf.space_before, pf.space_after = 1.0, Pt(3), Pt(4)
-            pf.keep_together = True
-        elif p._p.xpath(".//w:drawing"):
-            pf.alignment = WD_ALIGN_PARAGRAPH.CENTER
-            pf.keep_with_next = True
-        elif p.text.startswith(("图 ", "表 ")):
-            pf.keep_with_next = p.text.startswith("表 ")
-            pf.keep_together = True
-            pf.space_after = Pt(4)
-            for r in p.runs:
-                r.font.size = Pt(9.5)
-    for table in doc.tables:
-        columns_cm = {
-            "预测步数": [2.7, 3.4, 3.4, 3.4, 3.4],
-            "用途": [2.2, 3.6, 2.1, 5.7, 2.7],
-            "模型": [6.4, 2.1, 3.9, 3.9] if len(table.columns) == 4 else [7.7, 4.3, 4.3],
-            "比较": [5.0, 2.5, 4.4, 4.4],
-            "数据集": [3.0, 3.4, 2.6, 3.7, 3.6],
-        }[table.cell(0, 0).text.strip()]
-        table.autofit = False
-        for column, width in zip(table.columns, columns_cm):
-            column.width = Cm(width)
-            for cell in column.cells:
-                cell.width = Cm(width)
-        borders = OxmlElement("w:tblBorders")
-        for edge in ("top", "bottom", "insideH"):
-            line = OxmlElement("w:" + edge)
-            for name, val in (("val", "single"), ("sz", "4"), ("color", "CDD6DB")):
-                line.set(qn("w:" + name), val)
-            borders.append(line)
-        table._tbl.tblPr.append(borders)
-        for i, row in enumerate(table.rows):
-            trpr = row._tr.get_or_add_trPr()
-            trpr.append(OxmlElement("w:cantSplit"))
+def paragraph_layout(p, before=0, after=4, indent=0, spacing=20):
+    pf = p.paragraph_format
+    pf.space_before = Pt(before)
+    pf.space_after = Pt(after)
+    pf.first_line_indent = Pt(indent)
+    pf.line_spacing = Pt(spacing)
+    pf.widow_control = True
+    return pf
+
+
+def make_table(doc, source, table_style):
+    headers = [cell.text for cell in source.rows[0].cells]
+    widths = next(TABLE_WIDTHS[name] for name in headers if name in TABLE_WIDTHS)
+    if len(widths) != len(headers):
+        raise ValueError(f"Unexpected columns in {headers}")
+    output = doc.add_table(rows=len(source.rows), cols=len(headers))
+    output._tbl.replace(output._tbl.tblPr, deepcopy(table_style))
+    for col, width in zip(output.columns, widths):
+        col.width = Cm(width)
+    for i, original in enumerate(source.rows):
+        row = output.rows[i]
+        props = row._tr.get_or_add_trPr()
+        props.append(OxmlElement("w:cantSplit"))
+        if i == 0:
+            props.append(OxmlElement("w:tblHeader"))
+        for j, (cell, data) in enumerate(zip(row.cells, original.cells)):
+            cell.width = Cm(widths[j])
+            cell.vertical_alignment = 1
+            p = cell.paragraphs[0]
+            p.style = "LabCell" if i else "LabHead"
+            pf = paragraph_layout(p, after=0)
+            pf.keep_with_next = i < len(source.rows) - 1
+            numeric = headers[j] in {"参数量", "MSE", "MAE", "窗口数", "槽数", "总参数",
+                                     "工作日 MSE", "周末 MSE", "周一至周五", "周六和周日",
+                                     "相对日模板的 MSE 差", "均值", "96 小时块", "168 小时块"}
+            pf.alignment = WD_ALIGN_PARAGRAPH.RIGHT if numeric else WD_ALIGN_PARAGRAPH.LEFT
+            run_style(p.add_run(data.text)._r, bold=(i == 0))
             if i == 0:
-                trpr.append(OxmlElement("w:tblHeader"))
-            for cell in row.cells:
-                if i == 0:
-                    header_band(cell)
-                for p in cell.paragraphs:
-                    pf = p.paragraph_format
-                    pf.space_before, pf.space_after, pf.line_spacing = Pt(2), Pt(2), 1.08
-                    pf.keep_with_next = i < len(table.rows) - 1
-                    for r in p.runs:
-                        r.font.size = Pt(9)
-                        if i == 0:
-                            r.bold = True
-    footer = sec.footer.paragraphs[0]
-    footer.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    footer.add_run("CycleNet  研究与复现     ·     ").font.size = Pt(9)
-    field = OxmlElement("w:fldSimple")
-    field.set(qn("w:instr"), "PAGE")
-    footer._p.append(field)
-    doc.core_properties.title = "CycleNet 的周期残差预测与日历分组实验"
-    doc.core_properties.author = ""
-    doc.core_properties.last_modified_by = ""
+                borders = OxmlElement("w:tcBorders")
+                rule = OxmlElement("w:bottom")
+                for key, value in (("val", "single"), ("sz", "6"), ("color", "000000")):
+                    rule.set(qn("w:" + key), value)
+                borders.append(rule)
+                cell._tc.get_or_add_tcPr().append(borders)
+
+
+def add_paragraph(doc, source, paragraph):
+    value = paragraph.text.strip()
+    element = paragraph._p
+    images = element.xpath(".//a:blip/@r:embed")
+    display = bool(element.xpath(".//m:oMathPara"))
+    if images:
+        p = doc.add_paragraph(style="FigureAnchor")
+        pf = paragraph_layout(p, before=5, after=2)
+        pf.keep_with_next = True
+        pf.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        pf.line_spacing = 1.0
+        blob = source.part.related_parts[images[0]].blob
+        p.add_run().add_picture(BytesIO(blob), width=Cm(15.8))
+        return
+    heading = paragraph.style.name in ("Heading 1", "Heading 2")
+    caption = value.startswith(("表 ", "图 ")) and bool(re.match(r"^[图表] \d+　", value))
+    is_ref = bool(re.match(r"^\[\d+\] ", value))
+    style = "Normal"
+    if heading:
+        style = paragraph.style.name
+    elif caption:
+        style = "LabCaption"
+    elif is_ref:
+        style = "LabReferences"
+    p = doc.add_paragraph(style=style)
+    pf = paragraph_layout(p)
+    if heading:
+        pf.keep_with_next = True
+        pf.page_break_before = value in ("摘　要", "电子附件与代码获取")
+        pf.space_before = Pt(13 if style == "Heading 1" else 9)
+        pf.space_after = Pt(8 if style == "Heading 1" else 4)
+    elif caption:
+        pf.keep_with_next = value.startswith("表 ")
+        pf.keep_together = True
+        pf.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        pf.space_before = Pt(6)
+    elif display:
+        pf.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        pf.line_spacing = 1.1
+        pf.keep_together = True
+        pf.space_before = Pt(3)
+        if len(doc.paragraphs) > 1:
+            doc.paragraphs[-2].paragraph_format.keep_with_next = True
+    elif is_ref:
+        pf.first_line_indent = Pt(-19)
+        pf.left_indent = Pt(19)
+        pf.space_after = Pt(5)
+        pf.keep_together = True
+    elif value.startswith(("关键词", "注　", "代码仓库")):
+        pf.alignment = WD_ALIGN_PARAGRAPH.LEFT
+        pf.keep_together = True
+    else:
+        pf.first_line_indent = Pt(24)
+        pf.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+    for original in element:
+        if original.tag in (qn("w:pPr"), qn("w:bookmarkStart"), qn("w:bookmarkEnd")):
+            continue
+        item = deepcopy(original)
+        if item.tag == qn("w:hyperlink"):
+            url = source.part.rels[original.get(qn("r:id"))].target_ref
+            item.set(qn("r:id"), doc.part.relate_to(url, RT.HYPERLINK, is_external=True))
+        for run in item.iter(qn("w:r")):
+            run_style(run, heading or caption)
+        p._p.append(item)
+
+
+def generate_figures(python, folder):
+    scripts = ROOT / "scripts"
+    subprocess.run([python, str(scripts / "make_figures.py"), "--out", str(folder)], check=True)
+    subprocess.run([python, str(scripts / "compare_templates.py"), "--out", str(folder.parent / "summary"),
+                    "--figure", str(folder / "template-comparison.png")], check=True)
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--template", type=Path, help="Word report with the original cover, table and styles")
+    parser.add_argument("--out", type=Path, default=ROOT / "rerun" / "CycleNet-研究报告.docx")
+    parser.add_argument("--plot-python", default=sys.executable, help="Python environment with plotting dependencies")
+    args = parser.parse_args()
+    layout = args.template or REPORT / "CycleNet-研究报告.docx"
+    if not layout.exists() and args.template is None:
+        layout = ROOT.parent / "01_研究报告" / "CycleNet-研究报告.docx"
+    if layout.resolve() == args.out.resolve():
+        raise ValueError("Use a separate output file to preserve the original cover and layout")
     pandoc = shutil.which("pandoc")
     if not pandoc:
         raise SystemExit("Install Pandoc 3.8 or later and add it to PATH.")
-    parts = ["front.md", "theory.md", "experiments.md", "calendar.md", "references.md"]
-    content = "\n\n".join((REPORT / part).read_text(encoding="utf-8").strip() for part in parts)
-    with tempfile.TemporaryDirectory() as tmp:
-        source = Path(tmp) / "report.md"
-        intermediate = Path(tmp) / "report.docx"
-        source.write_text(content, encoding="utf-8")
-        subprocess.run([pandoc, str(source), "--from=markdown+tex_math_dollars",
-                        "--to=docx", "--fail-if-warnings", "-o", str(intermediate)],
-                       cwd=ROOT, check=True)
-        doc = Document(intermediate)
-        layout(doc)
-        doc.save(REPORT / "CycleNet-研究报告.docx")
+    parts = [(REPORT / name).read_text(encoding="utf-8").strip() for name in PARTS]
+    title, parts[0] = parts[0].split("\n\n", 1)
+    doc, table_style = prepare_layout(layout, title)
+    with tempfile.TemporaryDirectory() as temp:
+        work = Path(temp)
+        generate_figures(args.plot_python, work / "figures")
+        content = re.sub(r"<!-- figure: ([a-z-]+\.png) -->", r"![](figures/\1){width=15.8cm}", "\n\n".join(parts))
+        (work / "body.md").write_text(content, encoding="utf-8")
+        subprocess.run([pandoc, "body.md", "--from=markdown+tex_math_dollars-smart", "--to=docx",
+                        "--fail-if-warnings", "-o", "body.docx"], cwd=work, check=True)
+        source = Document(work / "body.docx")
+        for item in source.iter_inner_content():
+            if hasattr(item, "rows"):
+                make_table(doc, item, table_style)
+            else:
+                add_paragraph(doc, source, item)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    doc.save(args.out)
+    print(f"Created {args.out}")
 
 
 if __name__ == "__main__":
