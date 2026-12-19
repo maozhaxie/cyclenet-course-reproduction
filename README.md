@@ -8,7 +8,7 @@
 
 **代码入口**　[一键核验](verify_all.py) · [ETTh1 训练](run_experiment.py) · [ETTh1 完整周模板](etth1_weekly.py) · [Electricity 训练](experiments/electricity/forecast.py)
 
-**研究过程**　[从论文到提交的项目工作流](workflow/项目工作流.md) · [个人技能：核验时序预测结论](skills/forecast-claim-audit/SKILL.md)。前者包含研究卡、对照设计、执行顺序和排错方法，后者可以单独检查“误差下降了多少”之类的具体说法。课程包另附与报告直接相关的 Agent 指令对话。
+**研究过程**　[从论文到提交的项目工作流](workflow/项目工作流.md) · [个人技能：核验时序预测结论](skills/forecast-claim-audit/SKILL.md)。前者包含研究卡、对照设计、执行顺序和排错方法，后者可以单独检查“误差下降了多少”之类的具体说法。在课程包中，技能文件位于 `03_报告附件/我的专属skill.md`。课程包另附与报告直接相关的 Agent 指令对话。
 
 ## 1　获取代码并配置环境
 
