@@ -1,10 +1,14 @@
-# CycleNet 的复现与电力负荷周期模板比较
+# CycleNet 复现与工作日、周末双模板实验
 
-本项目复现 NeurIPS 2024 论文 *CycleNet: Enhancing Time Series Forecasting through Modeling Periodic Patterns* 的线性模型，并检验一个具体问题：预测未来四天时，需要为每周七天分别学习用电规律吗？实验在 ETTh1 的 7 个变压器观测通道和 Electricity 的 321 个客户上，使用过去 96 小时预测未来 96 小时，比较共享日模板、工作日／周末双模板和完整周模板。每种可训练方法均使用三个种子。
+本项目复现 NeurIPS 2024 论文 *CycleNet: Enhancing Time Series Forecasting through Modeling Periodic Patterns* 的线性模型，并检验预测未来四天时是否需要为每周七天分别学习用电规律。实验在 ETTh1 的 7 个变压器观测通道和 Electricity 的 321 个客户上，使用过去 96 小时预测未来 96 小时，比较共享日模板、工作日／周末双模板和完整周模板。每种可训练方法均使用三个种子。
 
-在 ETTh1 上，共享日模板的平均测试 MSE 最低（**0.38085**），加入完整周模板后升至 0.39996。在 Electricity 上，完整周模板的平均 MSE 最低（**0.14139**）；工作日／周末双模板为 0.15145，相对日模板取得了完整周模板 **80.27%** 的 MSE 降幅。该比例对应本实验固定的训练预算、数据切分与 96 小时预测任务。[跨数据集实测结果](results/template_comparison/summary.csv)
+在 ETTh1 上，共享日模板的平均测试 MSE 最低（**0.38085**），加入完整周模板后升至 0.39996。在 Electricity 上，完整周模板的平均 MSE 最低（**0.14139**）。工作日／周末双模板为 0.15145，相对日模板取得了完整周模板 **80.27%** 的 MSE 降幅。该比例对应本实验固定的训练预算、数据切分与 96 小时预测任务。[跨数据集实测结果](results/template_comparison/summary.csv)
 
-**阅读和提交**　[中文报告 PDF（打印版）](report/CycleNet-研究报告.pdf) · [Word（公式可编辑）](report/CycleNet-研究报告.docx) · [三种模板的跨数据集结果](results/template_comparison/summary.csv) · [ETTh1 原实验与消融](results/summary.csv) · [Electricity 逐种子明细](results/electricity/metrics.csv) · [公开仓库](https://github.com/maozhaxie/cyclenet-course-reproduction)
+**第一部分　原论文复现**　ETTh1 的无模板消融、共享日模板与完整周模板对应[原论文表 6](https://proceedings.neurips.cc/paper_files/paper/2024/file/bfe7998398779dde03cad7a73b1f81b6-Paper-Conference.pdf#page=8)。报告表 2 分列原文与本地 MSE，另用[原论文附录表 7](https://proceedings.neurips.cc/paper_files/paper/2024/file/bfe7998398779dde03cad7a73b1f81b6-Paper-Conference.pdf#page=19)核对日模板的五种子均值。表 3 中的两项朴素基线和图 1、图 2 是本项目补做的分析。
+
+**第二部分　自主实验**　用星期和小时选取两张日模板，检验周末单独建模是否有益。48 槽指两组各 24 个小时，按周重复。表 4、表 5 对照周末分组和周二周三分组。表 6、表 7 及图 3、图 4 分析跨数据集差异。Electricity 采用客户抽样训练，全部客户参与评价，日模板和完整周模板是按本次预算重新训练的对照。
+
+**阅读和提交**　[中文报告 PDF（打印版）](report/CycleNet-研究报告.pdf) · [Word（公式可编辑）](report/CycleNet-研究报告.docx) · [三种模板的跨数据集结果](results/template_comparison/summary.csv) · [ETTh1 复现、消融与分组](results/summary.csv) · [Electricity 逐种子明细](results/electricity/metrics.csv) · [公开仓库](https://github.com/maozhaxie/cyclenet-course-reproduction)
 
 **代码入口**　[一键核验](verify_all.py) · [ETTh1 训练](run_experiment.py) · [ETTh1 完整周模板](etth1_weekly.py) · [Electricity 训练](experiments/electricity/forecast.py)
 
@@ -44,7 +48,7 @@ python verify_all.py
 
 首次运行会校验并按需获取两个固定版本的数据文件。通过后应显示 `Passed: 24 checkpoints, 2 deterministic baselines and 88,260 origin errors.`。可选的 `python verify_all.py --tables-only` 只需 NumPy 和 pandas，用保存的误差核对统计表，不加载权重。两种模式都在临时目录写入复核结果。
 
-**阅读结果**　报告表 3 至表 5 对应 `results/` 下的主实验、分组和区间。表 6 见 `results/template_comparison/summary.csv`，表 7 见 `results/electricity/by_day.csv`。按式（14）重新加权时，ETTh1 的周末占总体误差增量的 74.82%，Electricity 的周末占总体误差降幅的 59.79%。两组变化方向不同。
+**阅读结果**　报告表 2、表 3 的本地结果对应 `results/summary.csv` 与 `results/etth1_weekly/summary.csv`。表 4 补充 `results/by_day.csv` 的分组均值，表 5 采用 `results/block_intervals.csv` 中涉及周末双模板的两项比较。表 6 见 `results/template_comparison/summary.csv`，表 7 见 `results/electricity/by_day.csv`。按式（14）重新加权时，ETTh1 的周末占总体误差增量的 74.82%，Electricity 的周末占总体误差降幅的 59.79%。两组变化方向不同。
 
 ## 2　从发布权重复算 ETTh1 原实验
 
@@ -63,7 +67,7 @@ f18de3ad269cef59bb07b5438d79bb3042d3be49bdeecf01c1cd6d29695ee066
 
 可选的模型一致性检查使用作者固定提交的 [CycleNet.py](https://raw.githubusercontent.com/ACAT-SCUT/CycleNet/d807e51fc2dcd143885ee639d97965a7ab0926f4/models/CycleNet.py)。将原始文件下载为 `upstream_CycleNet.py`，在上方命令末尾添加 `--upstream-model upstream_CycleNet.py`。脚本先核验代码指纹，再让两套模型共享同一组线性头与非零模板参数，在七个窗口起点逐元素比较预测。本机最大绝对差为 0。
 
-## 3　从头训练 ETTh1 原实验并比较
+## 3　从头训练 ETTh1 日模板、消融与两种分组
 
 使用独立输出目录，既可保留论文报告引用的结果，也方便逐项核对。首次执行需要下载数据，已经有本地副本时可离线运行。
 
@@ -106,7 +110,7 @@ ETTh1 含 17,420 条连续小时观测，始于 2016-07-01 00:00，终于 2018-0
 | `weekend` | 课程扩展，周六日与周一至五各用一张日模板 | 9,648 | 0.387732 | 0.396054 |
 | `tue_wed` | 等参数量对照，按周二、周三与其余五天分组 | 9,648 | 0.387524 | 0.397337 |
 
-`daily` 先减去对应历史相位的模板，用所有通道共享的线性头预测残差，再加回未来小时对应的模板。两种分表实验对每个历史和未来时刻按公开时间戳查表，可以处理跨日窗口；工作日／周末只按星期分类，未纳入法定假期和调休安排。三种子平均结果中，日模板比无模板降低 MSE 约 1.48%。周末分表相对日模板的 MSE 增加约 1.81%，等容量对照同样没有提高总体精度。原论文对应的 CycleNet/Linear 报告值为 MSE 0.378、MAE 0.391。[会议论文](https://proceedings.neurips.cc/paper_files/paper/2024/file/bfe7998398779dde03cad7a73b1f81b6-Paper-Conference.pdf)
+`daily` 先减去对应历史相位的模板，用所有通道共享的线性头预测残差，再加回未来小时对应的模板。两种分表实验对每个历史和未来时刻按公开时间戳查表，可以处理跨日窗口。工作日／周末只按星期分类，未纳入法定假期和调休安排。三种子平均结果中，日模板比无模板降低 MSE 约 1.48%。周末分表相对日模板的 MSE 增加约 1.81%，等容量对照同样没有提高总体精度。原论文对应的 CycleNet/Linear 报告值为 MSE 0.378、MAE 0.391。[会议论文](https://proceedings.neurips.cc/paper_files/paper/2024/file/bfe7998398779dde03cad7a73b1f81b6-Paper-Conference.pdf)
 
 `summary.csv` 中的 `mse_sd` 和 `mae_sd` 是三个随机种子的**样本标准差**（分母 2）；确定性基线只有一个值，标准差留空。它衡量训练随机性。`block_intervals.csv` 给出条件于三组已训练权重的时间块重采样区间，衡量对测试时段构成的敏感性。程序先按相同预测起点和种子求 MSE 差，再对种子取均值，对相邻预测起点做循环块重采样（块长 96／168 小时，各 5,000 次，随机种子 20261130）。两种块长下，日模板减无模板的 95% 百分位区间均低于零；周末分表减日模板的区间均跨零，当前测试段不足以判定稳定劣势。[区间明细](results/block_intervals.csv)
 
@@ -156,7 +160,7 @@ python scripts/compare_templates.py --etth1-weekly rerun/etth1_weekly --electric
 
 ## 7　按需重画图表和重建报告
 
-报告内的四幅黑白图按中文论文格式绘制。图 1 和图 2 为提前量和油温，图 3 为各通道误差变化，图 4 为两个数据集的模板比较。单独导出图片时执行下列命令，可将 `--results results` 换为包含完整重训记录的目录。
+报告内的四幅黑白图按中文论文格式绘制。图 1 和图 2 比较复现模型与基线的提前量误差和油温预测，图 3 为各通道误差变化，图 4 为两个数据集的模板比较。单独导出图片时执行下列命令，可将 `--results results` 换为包含完整重训记录的目录。
 
 ```bash
 python -m pip install matplotlib==3.10.8
@@ -164,7 +168,7 @@ python scripts/make_figures.py --results results --out rerun/figures
 python scripts/compare_templates.py --out rerun/comparison --figure rerun/figures/template-comparison.png
 ```
 
-如需重建可编辑报告，请安装 Pandoc 3.8 或更新版并加入 PATH。代码使用已交付的 Word 作为封面和格式参照，读取 `report/` 下五份 Markdown 与 LaTeX 稿源，按 `results/` 中的实验记录在临时目录重画图片并嵌入正文。运行后打开 `rerun/CycleNet-研究报告.docx`。报告正文的数值来自本次实验，若更换结果，应同步修订稿源和分析。
+如需重建可编辑报告，请安装 Pandoc 3.8 或更新版并加入 PATH。代码使用已交付的 Word 作为封面和格式参照，读取 `report/` 下五份 Markdown 与 LaTeX 稿源，按 `results/` 中的实验记录在临时目录重画图片并嵌入正文。运行后打开 `rerun/CycleNet-研究报告.docx`。目录根据前两级标题生成，页码沿用模板中同名标题的上次排版结果。如修改稿源、字体或纸张，在 Word 中按 Ctrl+A 后按 F9 更新页码，再导出 PDF。报告正文的数值来自本次实验，若更换结果，应同步修订稿源和分析。
 
 ```bash
 pandoc --version

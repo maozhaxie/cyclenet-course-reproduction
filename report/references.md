@@ -1,4 +1,4 @@
-## 参考文献
+# 参考文献
 
 [1] Lin S, Lin W, Hu X, Wu W, Mo R, Zhong H. [CycleNet: Enhancing Time Series Forecasting through Modeling Periodic Patterns](https://proceedings.neurips.cc/paper_files/paper/2024/file/bfe7998398779dde03cad7a73b1f81b6-Paper-Conference.pdf). NeurIPS, 2024, 37.
 
@@ -28,7 +28,7 @@
 
 [14] THUML. [Time-Series-Library, Electricity 小时级数据表](https://huggingface.co/datasets/thuml/Time-Series-Library/blob/2b66e59ee19dac8f6f19fb5d4997f289fdfea357/electricity/electricity.csv). Hugging Face, 2b66e59.
 
-## 电子附件与代码获取
+# 电子附件与代码获取
 
 电子版分为三个目录。01_研究报告内含可编辑稿和打印稿。02_完整代码内含全部 Python 源码、运行环境、两份基准数据和训练结果。进入该目录，按 README.md 安装依赖后运行 python verify_all.py，即可重新加载 24 份权重，复核两项基线与配对误差区间。
 
@@ -36,16 +36,18 @@
 
 | 所在目录 | 文件或入口 | 用途 |
 |:---|:---|:---|
-| 02_完整代码 | run_experiment.py | ETTh1 复现、消融与分组 |
-| 02_完整代码 | etth1_weekly.py | ETTh1 完整周模型 |
-| 02_完整代码 | experiments/electricity/forecast.py | 客户负荷的三种模板 |
+| 02_完整代码 | run_experiment.py | ETTh1 复现及两种自主分组 |
+| 02_完整代码 | etth1_weekly.py | ETTh1 完整周模板复现 |
+| 02_完整代码 | experiments/electricity/forecast.py | 自主实验的跨数据集验证 |
 | 03_报告附件 | 项目工作流.md | 从论文核对到打包验收 |
 | 03_报告附件 | Agent关键指令对话.md | 原始任务指令及执行摘录 |
 | 03_报告附件 | 我的专属skill.md | 独立核验时序预测结论 |
 
 ## 实验结果的核对方法
 
-从 02_完整代码进入 results 目录。表 3 的均值与种子间标准差见 summary.csv，表 4 的日类型误差见 by_day.csv，表 5 的配对区间见 block_intervals.csv。表 6 对应 template_comparison/summary.csv，表 7 对应 electricity/by_day.csv。两组按客户或通道分解的误差均记录在各自的 by_channel.csv 中。
+第一部分的原文数值见文献[1]表 6、表 7。进入 02_完整代码的 results 目录，表 1 对应 dataset.json，表 2 和表 3 的本地结果对应 summary.csv 与 etth1_weekly/summary.csv。图 1 和图 2 分别取自 by_lead.csv 和首个测试窗口的预测记录。
+
+第二部分的表 4 对应 summary.csv 和 by_day.csv，表 5 对应 block_intervals.csv。图 3 的分通道结果见 by_channel.csv。表 6 和图 4 对应 template_comparison/summary.csv，表 7 对应 electricity/by_day.csv。
 
 若只核对统计量，运行 python verify_all.py --tables-only 即可从已保存的误差重新生成区间。核查双模板的收益时，先看两种数据上分母的正负，再按式（13）和式（14）分别计算误差降幅比和周末贡献比例。两者使用不同的分母。
 

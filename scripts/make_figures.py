@@ -17,7 +17,6 @@ def plot_leads(results, out, cn):
     series = [
         ("seasonal24", "昨日同期", "Seasonal naive", ":", None),
         ("linear", "无模板", "No template", "--", "x"),
-        ("weekend", "周末分组", "Sat/Sun split", "-.", "s"),
         ("daily", "共享日模板", "Daily", "-", "o"),
     ]
     fig, ax = plt.subplots(figsize=(7.0, 3.15))
@@ -27,7 +26,7 @@ def plot_leads(results, out, cn):
     ax.set(xlim=(1, 96), xlabel="预测提前量（小时）" if cn else "Forecast lead (hours)",
            ylabel="均方误差" if cn else "MSE", xticks=[1, 12, 24, 36, 48, 60, 72, 84, 96])
     ax.grid(axis="y", color=".87", lw=.5)
-    ax.legend(ncol=4, loc="lower center", bbox_to_anchor=(.5, 1.005), columnspacing=1.5)
+    ax.legend(ncol=3, loc="lower center", bbox_to_anchor=(.5, 1.005), columnspacing=1.5)
     save(fig, out / "lead-error.png")
 
 
@@ -55,7 +54,7 @@ def plot_temperature(results, out, cn):
     history = pd.read_csv(results / "example_history.csv")
     window = forecasts.loc[forecasts.seed.eq(2024)]
     daily = window.loc[window.model.eq("daily")].sort_values("lead")
-    weekend = window.loc[window.model.eq("weekend")].sort_values("lead")
+    linear = window.loc[window.model.eq("linear")].sort_values("lead")
     fig, ax = plt.subplots(figsize=(7, 3.2))
     ax.plot(np.arange(1-len(history), 1), history.ot_original, color=".35",
             lw=1.15, label="历史观测" if cn else "History")
@@ -63,7 +62,7 @@ def plot_temperature(results, out, cn):
             label="未来实测" if cn else "Observed future")
     for frame, lab, line, marker in (
         (daily, "共享日模板" if cn else "Daily", "--", "o"),
-        (weekend, "周末分组" if cn else "Sat/Sun split", ":", "s"),
+        (linear, "无模板" if cn else "No template", ":", "s"),
     ):
         ax.plot(frame.lead, frame.pred_ot_original, ls=line, marker=marker, ms=3.5,
                 markevery=8, mfc="white", mew=.7, color="black", lw=1.05, label=lab)

@@ -10,7 +10,7 @@ import sys
 import tempfile
 
 from docx import Document
-from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_TAB_ALIGNMENT, WD_TAB_LEADER
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.opc.constants import RELATIONSHIP_TYPE as RT
@@ -21,12 +21,12 @@ ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / "report"
 PARTS = ["front.md", "theory.md", "experiments.md", "calendar.md", "references.md"]
 TABLE_WIDTHS = {
-    "比较目的": [3.65, 3.9, 3.85, 5.1],
+    "原文出处": [3.05, 3.85, 3.05, 3.05, 3.5],
     "分段": [3.05, 1.95, 4.55, 4.75, 2.2],
     "参数量": [5.0, 2.25, 4.55, 4.7],
-    "周一至周五": [6.5, 5.0, 5.0],
+    "总体 MSE": [3.55, 3.95, 3.95, 2.6, 2.45],
     "模型差值": [4.55, 2.35, 4.8, 4.8],
-    "槽数": [2.9, 1.6, 2.5, 4.75, 4.75],
+    "槽数": [2.55, 2.35, 1.45, 1.9, 4.15, 4.1],
     "工作日 MSE": [3.85, 3.6, 3.55, 5.5],
     "所在目录": [3.55, 6.85, 6.1],
 }
@@ -62,7 +62,7 @@ def prepare_layout(path, title):
     return doc, table_style
 
 
-def run_style(element, heading=False, bold=False):
+def run_style(element, heading=False, bold=False, size=None):
     props = element.find(qn("w:rPr"))
     if props is not None:
         element.remove(props)
@@ -75,7 +75,8 @@ def run_style(element, heading=False, bold=False):
     props.append(fonts)
     if bold:
         props.append(OxmlElement("w:b"))
-    for key, value in (("color", "000000"), ("sz", "32" if heading else "24")):
+    size = size or (16 if heading else 12)
+    for key, value in (("color", "000000"), ("sz", str(size * 2))):
         child = OxmlElement("w:" + key)
         child.set(qn("w:val"), value)
         props.append(child)
@@ -89,6 +90,57 @@ def paragraph_layout(p, before=0, after=4, indent=0, spacing=20):
     pf.line_spacing = Pt(spacing)
     pf.widow_control = True
     return pf
+
+
+def add_contents(doc, layout):
+    """Link the two outer heading levels and preserve the last Word pagination on rebuild."""
+    cached = {}
+    for p in layout.paragraphs:
+        if p._p.xpath('./w:hyperlink[starts-with(@w:anchor, "Section_")]'):
+            tokens = p._p.xpath('.//w:t/text()')
+            if len(tokens) == 2:
+                cached[tokens[0]] = tokens[1]
+    first = doc.paragraphs[3]
+    title = first.insert_paragraph_before()
+    pf = paragraph_layout(title, after=18, spacing=28)
+    pf.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    pf.page_break_before = True
+    run_style(title.add_run("目　录")._r, heading=True, size=18)
+    headings = [p for p in doc.paragraphs if p.style.name in ("Heading 1", "Heading 2")]
+    for index, target in enumerate(headings, 1):
+        anchor = f"Section_{index}"
+        number = str(1000 + index)
+        start = OxmlElement("w:bookmarkStart")
+        start.set(qn("w:id"), number)
+        start.set(qn("w:name"), anchor)
+        target._p.insert(1, start)
+        end = OxmlElement("w:bookmarkEnd")
+        end.set(qn("w:id"), number)
+        target._p.append(end)
+        major = target.style.name == "Heading 1"
+        row = first.insert_paragraph_before()
+        pf = paragraph_layout(row, before=6 if major else 0, after=6, spacing=24)
+        pf.left_indent = Pt(0 if major else 24)
+        pf.tab_stops.add_tab_stop(Cm(16.25), WD_TAB_ALIGNMENT.RIGHT, WD_TAB_LEADER.DOTS)
+        link = OxmlElement("w:hyperlink")
+        link.set(qn("w:anchor"), anchor)
+        part = target.text.startswith(("第一部分", "第二部分"))
+        label = row.add_run(target.text)
+        run_style(label._r, heading=major, bold=part, size=14 if major else 12)
+        link.append(label._r)
+        row._p.append(link)
+        row.add_run().add_tab()
+        for kind in ("begin", "separate", "end"):
+            node = OxmlElement("w:fldChar")
+            node.set(qn("w:fldCharType"), kind)
+            row.add_run()._r.append(node)
+            if kind == "begin":
+                instruction = OxmlElement("w:instrText")
+                instruction.set(qn("xml:space"), "preserve")
+                instruction.text = f" PAGEREF {anchor} \\h "
+                row.add_run()._r.append(instruction)
+            elif kind == "separate":
+                run_style(row.add_run(cached.get(target.text, "–"))._r)
 
 
 def make_table(doc, source, table_style):
@@ -114,10 +166,11 @@ def make_table(doc, source, table_style):
             pf = paragraph_layout(p, after=0)
             pf.keep_with_next = i < len(source.rows) - 1
             numeric = headers[j] in {"参数量", "MSE", "MAE", "窗口数", "槽数", "总参数",
-                                     "工作日 MSE", "周末 MSE", "周一至周五", "周六和周日",
+                                     "工作日 MSE", "周末 MSE", "总体 MSE", "总体 MAE",
+                                     "原文 MSE", "本文 MSE", "本文减原文",
                                      "相对日模板的 MSE 差", "均值", "96 小时块", "168 小时块"}
             pf.alignment = WD_ALIGN_PARAGRAPH.RIGHT if numeric else WD_ALIGN_PARAGRAPH.LEFT
-            run_style(p.add_run(data.text)._r, bold=(i == 0))
+            run_style(p.add_run(data.text)._r, bold=(i == 0), size=11 if "总体 MSE" in headers else 12)
             if i == 0:
                 borders = OxmlElement("w:tcBorders")
                 rule = OxmlElement("w:bottom")
@@ -141,7 +194,8 @@ def add_paragraph(doc, source, paragraph):
         blob = source.part.related_parts[images[0]].blob
         p.add_run().add_picture(BytesIO(blob), width=Cm(15.8))
         return
-    heading = paragraph.style.name in ("Heading 1", "Heading 2")
+    heading = paragraph.style.name in ("Heading 1", "Heading 2", "Heading 3")
+    part = heading and value.startswith(("第一部分", "第二部分"))
     caption = value.startswith(("表 ", "图 ")) and bool(re.match(r"^[图表] \d+　", value))
     is_ref = bool(re.match(r"^\[\d+\] ", value))
     style = "Normal"
@@ -155,9 +209,13 @@ def add_paragraph(doc, source, paragraph):
     pf = paragraph_layout(p)
     if heading:
         pf.keep_with_next = True
-        pf.page_break_before = value in ("摘　要", "电子附件与代码获取")
-        pf.space_before = Pt(13 if style == "Heading 1" else 9)
-        pf.space_after = Pt(8 if style == "Heading 1" else 4)
+        pf.page_break_before = part or value in ("摘　要", "参考文献", "电子附件与代码获取")
+        pf.space_before = Pt(13 if style != "Heading 3" else 8)
+        pf.space_after = Pt(8 if style != "Heading 3" else 4)
+        if part:
+            pf.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            pf.line_spacing = Pt(28)
+            pf.space_after = Pt(14)
     elif caption:
         pf.keep_with_next = value.startswith("表 ")
         pf.keep_together = True
@@ -189,7 +247,8 @@ def add_paragraph(doc, source, paragraph):
             url = source.part.rels[original.get(qn("r:id"))].target_ref
             item.set(qn("r:id"), doc.part.relate_to(url, RT.HYPERLINK, is_external=True))
         for run in item.iter(qn("w:r")):
-            run_style(run, heading or caption)
+            run_style(run, heading or caption, bold=part,
+                      size=18 if part else 14 if style == "Heading 3" else None)
         p._p.append(item)
 
 
@@ -230,6 +289,7 @@ def main():
                 make_table(doc, item, table_style)
             else:
                 add_paragraph(doc, source, item)
+    add_contents(doc, Document(layout))
     args.out.parent.mkdir(parents=True, exist_ok=True)
     doc.save(args.out)
     print(f"Created {args.out}")
