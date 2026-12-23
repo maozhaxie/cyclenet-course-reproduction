@@ -15,6 +15,7 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.opc.constants import RELATIONSHIP_TYPE as RT
 from docx.shared import Cm, Pt
+from docx.text.run import Run
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -207,6 +208,31 @@ def make_table(doc, source, table_style):
                 cell._tc.get_or_add_tcPr().append(borders)
 
 
+def superscript_citations(paragraph):
+    """Raise numeric source markers, leaving the bibliography and equations intact."""
+    if paragraph.style.name == "LabReferences":
+        return
+    for run in paragraph.runs:
+        pieces = re.split(r"(\[[1-9]\d*(?:,\s*[1-9]\d*)*\])", run.text)
+        if len(pieces) == 1:
+            continue
+        for index, text in enumerate(pieces):
+            if not text:
+                continue
+            piece = Run(deepcopy(run._r), paragraph)
+            piece.text = text
+            if index % 2:
+                # Word scales and raises a superscript relative to this base size.
+                piece.font.size = Pt(10.5)
+                piece.font.superscript = True
+                # Place the small marker at the upper edge of full-height CJK text.
+                offset = OxmlElement("w:position")
+                offset.set(qn("w:val"), "4")
+                piece._r.rPr.insert_element_before(offset, "w:sz")
+            run._r.addprevious(piece._r)
+        paragraph._p.remove(run._r)
+
+
 def add_paragraph(doc, source, paragraph):
     value = paragraph.text.strip()
     element = paragraph._p
@@ -286,6 +312,7 @@ def add_paragraph(doc, source, paragraph):
                 size = 11
             run_style(run, heading or caption, bold=part or caption or style == "Heading 1", size=size)
         p._p.append(item)
+    superscript_citations(p)
 
 
 def generate_figures(python, folder, results):
