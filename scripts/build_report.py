@@ -38,9 +38,36 @@ def prepare_layout(path, title):
     cover_title = doc.paragraphs[1]
     if cover_title.style.name != "Title" or len(doc.tables[0].rows) != 4:
         raise ValueError("Expected the course report cover and its four information fields.")
-    cover_title.runs[0].text = title
-    for run in cover_title.runs[1:]:
-        run.text = ""
+    main, dash, sub = title.partition("——")
+    cover_title.clear()
+    paragraph_layout(cover_title, before=215, after=122, spacing=36)
+    cover_title.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    for line, size in [(main, 24), (dash + sub, 18)]:
+        if not line:
+            continue
+        line_run = cover_title.add_run()
+        if size == 18:
+            line_run.add_break()
+        line_run.add_text(line)
+        run_style(line_run._r, heading=True, bold=size == 24, size=size)
+        tracking = OxmlElement("w:spacing")
+        tracking.set(qn("w:val"), "12" if size == 24 else "4")
+        line_run._r.rPr.append(tracking)
+    cover = doc.tables[0]
+    for column, width in zip(cover.columns, (3.15, .68, 5.15)):
+        column.width = Cm(width)
+        for cell in column.cells:
+            cell.width = Cm(width)
+    # Values belong to the selected template. Personal details stay out of the script.
+    for i, label in enumerate(("研究生姓名", "指导老师", "课程名称", "专业")):
+        p = cover.cell(i, 0).paragraphs[0]
+        p.runs[0].text = label
+        for run in p.runs[1:]:
+            run.text = ""
+        run_style(p.runs[0]._r, size=14)
+        run_style(cover.cell(i, 1).paragraphs[0].runs[0]._r, size=14)
+        for run in cover.cell(i, 2).paragraphs[0].runs:
+            run_style(run._r, size=14)
     cover_image = doc.paragraphs[0]._p.xpath(".//a:blip/@r:embed")[0]
     table_style = deepcopy(doc.tables[1]._tbl.tblPr)
     for node in list(body)[4:]:
@@ -76,7 +103,7 @@ def run_style(element, heading=False, bold=False, size=None):
     if bold:
         props.append(OxmlElement("w:b"))
     size = size or (16 if heading else 12)
-    for key, value in (("color", "000000"), ("sz", str(size * 2))):
+    for key, value in (("color", "000000"), ("sz", str(int(size * 2)))):
         child = OxmlElement("w:" + key)
         child.set(qn("w:val"), value)
         props.append(child)
@@ -119,7 +146,7 @@ def add_contents(doc, layout):
         target._p.append(end)
         major = target.style.name == "Heading 1"
         row = first.insert_paragraph_before()
-        pf = paragraph_layout(row, before=6 if major else 0, after=6, spacing=24)
+        pf = paragraph_layout(row, before=5 if major else 0, after=4, spacing=22)
         pf.left_indent = Pt(0 if major else 24)
         pf.tab_stops.add_tab_stop(Cm(16.25), WD_TAB_ALIGNMENT.RIGHT, WD_TAB_LEADER.DOTS)
         link = OxmlElement("w:hyperlink")
@@ -163,14 +190,14 @@ def make_table(doc, source, table_style):
             cell.vertical_alignment = 1
             p = cell.paragraphs[0]
             p.style = "LabCell" if i else "LabHead"
-            pf = paragraph_layout(p, after=0)
+            pf = paragraph_layout(p, after=0, spacing=18)
             pf.keep_with_next = i < len(source.rows) - 1
             numeric = headers[j] in {"参数量", "MSE", "MAE", "窗口数", "槽数", "总参数",
                                      "工作日 MSE", "周末 MSE", "总体 MSE", "总体 MAE",
                                      "原文 MSE", "本文 MSE", "本文减原文",
                                      "相对日模板的 MSE 差", "均值", "96 小时块", "168 小时块"}
             pf.alignment = WD_ALIGN_PARAGRAPH.RIGHT if numeric else WD_ALIGN_PARAGRAPH.LEFT
-            run_style(p.add_run(data.text)._r, bold=(i == 0), size=11 if "总体 MSE" in headers else 12)
+            run_style(p.add_run(data.text)._r, bold=(i == 0), size=11)
             if i == 0:
                 borders = OxmlElement("w:tcBorders")
                 rule = OxmlElement("w:bottom")
@@ -209,7 +236,7 @@ def add_paragraph(doc, source, paragraph):
     pf = paragraph_layout(p)
     if heading:
         pf.keep_with_next = True
-        pf.page_break_before = part or value in ("摘　要", "参考文献", "电子附件与代码获取")
+        pf.page_break_before = part or value in ("摘　要", "参考文献") or value.startswith("附录 A")
         pf.space_before = Pt(13 if style != "Heading 3" else 8)
         pf.space_after = Pt(8 if style != "Heading 3" else 4)
         if part:
@@ -221,6 +248,7 @@ def add_paragraph(doc, source, paragraph):
         pf.keep_together = True
         pf.alignment = WD_ALIGN_PARAGRAPH.CENTER
         pf.space_before = Pt(6)
+        pf.line_spacing = Pt(17)
     elif display:
         pf.alignment = WD_ALIGN_PARAGRAPH.CENTER
         pf.line_spacing = 1.1
@@ -231,11 +259,13 @@ def add_paragraph(doc, source, paragraph):
     elif is_ref:
         pf.first_line_indent = Pt(-19)
         pf.left_indent = Pt(19)
-        pf.space_after = Pt(5)
+        pf.space_after = Pt(4)
+        pf.line_spacing = Pt(16)
         pf.keep_together = True
     elif value.startswith(("关键词", "注　", "代码仓库")):
         pf.alignment = WD_ALIGN_PARAGRAPH.LEFT
         pf.keep_together = True
+        pf.line_spacing = Pt(17)
     else:
         pf.first_line_indent = Pt(24)
         pf.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
@@ -247,15 +277,24 @@ def add_paragraph(doc, source, paragraph):
             url = source.part.rels[original.get(qn("r:id"))].target_ref
             item.set(qn("r:id"), doc.part.relate_to(url, RT.HYPERLINK, is_external=True))
         for run in item.iter(qn("w:r")):
-            run_style(run, heading or caption, bold=part,
-                      size=18 if part else 14 if style == "Heading 3" else None)
+            size = {"Heading 1": 16, "Heading 2": 15, "Heading 3": 13}.get(style, 12)
+            if part:
+                size = 18
+            elif is_ref or value.startswith("注　"):
+                size = 10.5
+            elif value.startswith(("关键词", "代码仓库")):
+                size = 11
+            run_style(run, heading or caption, bold=part or caption or style == "Heading 1", size=size)
         p._p.append(item)
 
 
-def generate_figures(python, folder):
+def generate_figures(python, folder, results):
     scripts = ROOT / "scripts"
-    subprocess.run([python, str(scripts / "make_figures.py"), "--out", str(folder)], check=True)
-    subprocess.run([python, str(scripts / "compare_templates.py"), "--out", str(folder.parent / "summary"),
+    subprocess.run([python, str(scripts / "make_figures.py"), "--results", str(results),
+                    "--out", str(folder)], check=True)
+    subprocess.run([python, str(scripts / "compare_templates.py"), "--etth1", str(results),
+                    "--etth1-weekly", str(results / "etth1_weekly"), "--electricity", str(results / "electricity"),
+                    "--out", str(folder.parent / "summary"),
                     "--figure", str(folder / "template-comparison.png")], check=True)
 
 
@@ -264,6 +303,8 @@ def main():
     parser.add_argument("--template", type=Path, help="Word report with the original cover, table and styles")
     parser.add_argument("--out", type=Path, default=ROOT / "rerun" / "CycleNet-研究报告.docx")
     parser.add_argument("--plot-python", default=sys.executable, help="Python environment with plotting dependencies")
+    parser.add_argument("--results", type=Path, default=ROOT / "results",
+                        help="Root of a complete run for plots. Edit the Markdown tables and text separately.")
     args = parser.parse_args()
     layout = args.template or REPORT / "CycleNet-研究报告.docx"
     if not layout.exists() and args.template is None:
@@ -278,7 +319,7 @@ def main():
     doc, table_style = prepare_layout(layout, title)
     with tempfile.TemporaryDirectory() as temp:
         work = Path(temp)
-        generate_figures(args.plot_python, work / "figures")
+        generate_figures(args.plot_python, work / "figures", args.results.resolve())
         content = re.sub(r"<!-- figure: ([a-z-]+\.png) -->", r"![](figures/\1){width=15.8cm}", "\n\n".join(parts))
         (work / "body.md").write_text(content, encoding="utf-8")
         subprocess.run([pandoc, "body.md", "--from=markdown+tex_math_dollars-smart", "--to=docx",

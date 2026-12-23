@@ -1,4 +1,4 @@
-# CycleNet 复现与工作日、周末双模板实验
+# 多步电力负荷预测中的周期参数共享——基于 CycleNet 的周内分组与跨数据集验证
 
 本项目复现 NeurIPS 2024 论文 *CycleNet: Enhancing Time Series Forecasting through Modeling Periodic Patterns* 的线性模型，并检验预测未来四天时是否需要为每周七天分别学习用电规律。实验在 ETTh1 的 7 个变压器观测通道和 Electricity 的 321 个客户上，使用过去 96 小时预测未来 96 小时，比较共享日模板、工作日／周末双模板和完整周模板。每种可训练方法均使用三个种子。
 
@@ -176,7 +176,7 @@ python -m pip install python-docx==1.2.0 matplotlib==3.10.8
 python scripts/build_report.py
 ```
 
-脚本默认读取仓库的 `report/CycleNet-研究报告.docx`，课程包中自动查找相邻的 `01_研究报告`。也可用 `--template` 指定同版式的报告副本，用 `--out` 改变输出路径。发布版用 Windows 上的 Microsoft Word 导出 PDF，正文使用宋体、黑体和 Times New Roman。若绘图环境缺少可用的中文字体，脚本自动采用英文坐标与图例。重建中文图可安装宋体或 Noto Serif CJK SC。
+脚本默认读取仓库的 `report/CycleNet-研究报告.docx`，课程包中自动查找相邻的 `01_研究报告`。也可用 `--template` 指定同版式的报告副本，用 `--out` 改变输出路径。仓库版封面不含个人信息，课程提交版保留已填写的四栏。用其他轮次重新绘图时，可传入 `--results rerun`，目录内应同时包含 ETTh1 主实验、`etth1_weekly/` 和 `electricity/` 的完整记录。表格、摘要与结论需同步核对并修改 Markdown 稿源。发布版用 Windows 上的 Microsoft Word 导出 PDF，正文使用宋体、黑体和 Times New Roman。若绘图环境缺少可用的中文字体，脚本自动采用英文坐标与图例。重建中文图可安装宋体或 Noto Serif CJK SC。
 
 ## 8　文件索引
 
